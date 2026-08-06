@@ -564,6 +564,66 @@ clusterSel.addEventListener('change', ()=>{
   });
 });
 
+// ---- ಶಾಲೆಯ ವಿವರ ಮತ್ತು ದಾಖಲಾತಿ: ಆಪ್ ಕ್ಲೋಸ್ ಮಾಡಿ ಮತ್ತೆ ತೆರೆದರೂ ಉಳಿದುಕೊಳ್ಳಲಿ ----
+const SCHOOL_DETAILS_KEY = 'mdm_school_details';
+const ENROLL_DATA_KEY = 'mdm_enroll_data';
+
+function saveSchoolDetails(){
+  try{
+    localStorage.setItem(SCHOOL_DETAILS_KEY, JSON.stringify({
+      taluk: talukSel.value, cluster: clusterSel.value, school: schoolSel.value
+    }));
+  }catch(e){}
+}
+
+function saveEnrollDetails(){
+  try{
+    const data = {};
+    CATS.forEach(c=>{
+      const el = document.getElementById('enr_'+c.key);
+      if(el) data[c.key] = el.value;
+    });
+    localStorage.setItem(ENROLL_DATA_KEY, JSON.stringify(data));
+  }catch(e){}
+}
+
+talukSel.addEventListener('change', saveSchoolDetails);
+clusterSel.addEventListener('change', saveSchoolDetails);
+schoolSel.addEventListener('change', saveSchoolDetails);
+
+document.addEventListener('input', (e)=>{
+  if(e.target && e.target.dataset && e.target.dataset.prefix === 'enr'){
+    saveEnrollDetails();
+  }
+});
+
+function restoreSchoolAndEnrollDetails(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(SCHOOL_DETAILS_KEY) || 'null');
+    if(saved && saved.taluk && SCHOOL_DATA[saved.taluk]){
+      talukSel.value = saved.taluk;
+      talukSel.dispatchEvent(new Event('change'));
+      if(saved.cluster && SCHOOL_DATA[saved.taluk][saved.cluster]){
+        clusterSel.value = saved.cluster;
+        clusterSel.dispatchEvent(new Event('change'));
+        if(saved.school && SCHOOL_DATA[saved.taluk][saved.cluster].includes(saved.school)){
+          schoolSel.value = saved.school;
+        }
+      }
+    }
+  }catch(e){}
+
+  try{
+    const savedEnr = JSON.parse(localStorage.getItem(ENROLL_DATA_KEY) || 'null');
+    if(savedEnr){
+      CATS.forEach(c=>{
+        const el = document.getElementById('enr_'+c.key);
+        if(el && savedEnr[c.key] !== undefined) el.value = savedEnr[c.key];
+      });
+    }
+  }catch(e){}
+}
+
 // ---- Date field: today's date only, no past/future dates allowed ----
 function todayStr(){
   const d = new Date();
@@ -779,6 +839,10 @@ if('serviceWorker' in navigator){
     });
   });
 }
+
+// ಶಾಲೆಯ ವಿವರ + ದಾಖಲಾತಿಯನ್ನು ಈ ಹಿಂದೆ ಉಳಿಸಿದ್ದರೆ ಈಗ ಮರುಸ್ಥಾಪಿಸಿ (ಆಪ್ ಮತ್ತೆ ತೆರೆದಾಗ ಖಾಲಿಯಾಗದಂತೆ)
+restoreSchoolAndEnrollDetails();
+validateAll();
 </script>
 </body>
 </html>
